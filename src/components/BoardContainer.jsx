@@ -12,7 +12,7 @@ const BoardContainer = () => {
       const response = await trelloApi.get("/members/me/boards");
       setBoards(response.data);
     } catch (error) {
-      console.log(error);
+      alert(error);
     } finally {
       setLoading(false);
     }

@@ -22,7 +22,7 @@ const Navbar = () => {
 
       navigate(`/boards/${response.data.id}`);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 

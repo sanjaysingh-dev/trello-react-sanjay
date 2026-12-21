@@ -27,7 +27,7 @@ const BoardDetails = () => {
       const response = await trelloApi.get(`/boards/${boardId}`);
       setBoard(response.data);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -36,7 +36,7 @@ const BoardDetails = () => {
       const response = await trelloApi.get(`/boards/${boardId}/lists`);
       setLists(response.data);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -45,7 +45,7 @@ const BoardDetails = () => {
       const response = await trelloApi.get(`/boards/${boardId}/cards`);
       setCards(response.data);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -55,7 +55,7 @@ const BoardDetails = () => {
 
       setChecklists(response.data);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -80,7 +80,7 @@ const BoardDetails = () => {
       setLists((prevLists) => [...prevLists, response.data]);
       setListName("");
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -95,7 +95,7 @@ const BoardDetails = () => {
       setCardName("");
       setActiveListId(null);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -117,7 +117,7 @@ const BoardDetails = () => {
       setSelectedCard(null);
       setEditedName("");
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -134,7 +134,7 @@ const BoardDetails = () => {
 
       setChecklistName("");
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -148,7 +148,7 @@ const BoardDetails = () => {
 
       setSelectedCard(null);
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -168,7 +168,7 @@ const BoardDetails = () => {
 
       setLists((prevLists) => prevLists.filter((list) => list.id !== listId));
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -180,7 +180,7 @@ const BoardDetails = () => {
         prevChecklists.filter((checklist) => checklist.id !== checklistId),
       );
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -209,7 +209,7 @@ const BoardDetails = () => {
         [checklistId]: "",
       }));
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -230,7 +230,7 @@ const BoardDetails = () => {
         ),
       );
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -257,7 +257,7 @@ const BoardDetails = () => {
         })),
       );
     } catch (error) {
-      console.log(error);
+      alert(error);
     }
   };
 
@@ -267,7 +267,7 @@ const BoardDetails = () => {
 
   return (
     <>
-      <NavBar />
+      <title>{board.name}</title>
       <div className="min-h-screen bg-gray-100 p-4 ">
         <h1 className="text-2xl m-5 font-bold">{board.name}</h1>
         <div className="flex gap-2 m-5">
@@ -326,9 +326,3 @@ const BoardDetails = () => {
 };
 
 export default BoardDetails;
-
-/**
- * Made states for lists,cards and loading
- * useEffect() to fetch data. [boarderId] so it executes on changing the boardId
- *
- */
