@@ -1,26 +1,19 @@
 import React, { useState, useEffect } from "react";
-import trelloApi from "../api/trello";
 import { Skeleton, Card } from "antd";
 import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchBoards } from "../redux/slices/boardsSlice";
 
 const BoardContainer = () => {
-  const [boards, setBoards] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
 
-  const fetchBoards = async () => {
-    try {
-      const response = await trelloApi.get("/members/me/boards");
-      setBoards(response.data);
-    } catch (error) {
-      alert(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const boards = useSelector((state) => state.boards.boards);
+  const loading = useSelector((state) => state.boards.loading);
+  const error = useSelector((state) => state.boards.error);
 
   useEffect(() => {
-    fetchBoards();
-  }, []);
+    dispatch(fetchBoards());
+  }, [dispatch]);
 
   const starredBoards = boards.filter((board) => board.starred);
 

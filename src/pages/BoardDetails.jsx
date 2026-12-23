@@ -1,84 +1,63 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import trelloApi from "../api/trello";
 import { Skeleton, Input, Button } from "antd";
 import CardModal from "../components/CardModal";
 import ListColumn from "../components/ListColumn";
-import NavBar from "../components/Navbar";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  fetchBoardDetails,
+  addList,
+  addCard,
+  deleteCard,
+  updateCard,
+  deleteList,
+  fetchChecklists,
+  addChecklist,
+  deleteChecklist,
+  addChecklistItem,
+  deleteChecklistItem,
+  toggleChecklistItem,
+} from "../redux/slices/boardDetailsSlice";
 
 const BoardDetails = () => {
   const { boardId } = useParams();
-  const [board, setBoard] = useState({});
-  const [lists, setLists] = useState([]);
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeListId, setActiveListId] = useState(null);
+  const dispatch = useDispatch();
+
   const [listName, setListName] = useState("");
   const [cardName, setCardName] = useState("");
+  const [activeListId, setActiveListId] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
   const [editedName, setEditedName] = useState("");
   const [editedDesc, setEditedDesc] = useState("");
-  const [checklists, setChecklists] = useState([]);
   const [checklistName, setChecklistName] = useState("");
   const [itemNames, setItemNames] = useState({});
 
-  const fetchBoard = async () => {
-    try {
-      const response = await trelloApi.get(`/boards/${boardId}`);
-      setBoard(response.data);
-    } catch (error) {
-      alert(error);
-    }
-  };
-
-  const fetchList = async () => {
-    try {
-      const response = await trelloApi.get(`/boards/${boardId}/lists`);
-      setLists(response.data);
-    } catch (error) {
-      alert(error);
-    }
-  };
-
-  const fetchCards = async () => {
-    try {
-      const response = await trelloApi.get(`/boards/${boardId}/cards`);
-      setCards(response.data);
-    } catch (error) {
-      alert(error);
-    }
-  };
-
-  const fetchChecklists = async (cardId) => {
-    try {
-      const response = await trelloApi.get(`/cards/${cardId}/checklists`);
-
-      setChecklists(response.data);
-    } catch (error) {
-      alert(error);
-    }
-  };
+  const { board, lists, cards, checklists, loading, error } = useSelector(
+    (state) => state.boardDetails,
+  );
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
+    dispatch(fetchBoardDetails(boardId));
+  }, [dispatch, boardId]);
 
-      await Promise.all([fetchCards(), fetchList(), fetchBoard()]);
+  if (loading) return <Skeleton active />;
 
-      setLoading(false);
-    };
+  if (error) return <p>Failed to load board: {error}</p>;
 
-    fetchData();
-  }, [boardId]);
+  if (!board) return <p>Board not found.</p>;
 
   const handleAddList = async () => {
     try {
-      const response = await trelloApi.post(`/boards/${board.id}/lists`, {
-        name: listName,
-      });
-
-      setLists((prevLists) => [...prevLists, response.data]);
+      await dispatch(addList({ boardId: board.id, listName })).unwrap();
       setListName("");
+    } catch (error) {
+      alert(error);
+    }
+  };
+
+  const handleDeleteList = async (listId) => {
+    try {
+      await dispatch(deleteList(listId)).unwrap();
     } catch (error) {
       alert(error);
     }
@@ -86,12 +65,7 @@ const BoardDetails = () => {
 
   const handleAddCard = async (listId) => {
     try {
-      const response = await trelloApi.post("/cards", {
-        name: cardName,
-        idList: listId,
-      });
-
-      setCards((prevCards) => [...prevCards, response.data]);
+      await dispatch(addCard({ listId, cardName })).unwrap();
       setCardName("");
       setActiveListId(null);
     } catch (error) {
@@ -99,20 +73,24 @@ const BoardDetails = () => {
     }
   };
 
+  const handleDeleteCard = async () => {
+    try {
+      await dispatch(deleteCard(selectedCard.id)).unwrap();
+      setSelectedCard(null);
+    } catch (error) {
+      alert(error);
+    }
+  };
+
   const handleUpdateCard = async () => {
     try {
-      const response = await trelloApi.put(`/cards/${selectedCard.id}`, null, {
-        params: {
+      await dispatch(
+        updateCard({
+          cardId: selectedCard.id,
           name: editedName,
           desc: editedDesc,
-        },
-      });
-
-      setCards((prevCards) =>
-        prevCards.map((card) =>
-          card.id === selectedCard.id ? response.data : card,
-        ),
-      );
+        }),
+      ).unwrap();
 
       setSelectedCard(null);
       setEditedName("");
@@ -121,16 +99,26 @@ const BoardDetails = () => {
     }
   };
 
+  const handleCardClick = async (card) => {
+    setSelectedCard(card);
+    setEditedName(card.name);
+    setEditedDesc(card.desc || "");
+
+    try {
+      await dispatch(fetchChecklists(card.id)).unwrap();
+    } catch (error) {
+      alert(error);
+    }
+  };
+
   const handleAddChecklist = async () => {
     try {
-      const response = await trelloApi.post(
-        `/cards/${selectedCard.id}/checklists`,
-        {
-          name: checklistName,
-        },
-      );
-
-      setChecklists((prevChecklists) => [...prevChecklists, response.data]);
+      await dispatch(
+        addChecklist({
+          cardId: selectedCard.id,
+          checklistName,
+        }),
+      ).unwrap();
 
       setChecklistName("");
     } catch (error) {
@@ -138,47 +126,9 @@ const BoardDetails = () => {
     }
   };
 
-  const handleDeleteCard = async () => {
-    try {
-      await trelloApi.delete(`/cards/${selectedCard.id}`);
-
-      setCards((prevCards) =>
-        prevCards.filter((card) => card.id !== selectedCard.id),
-      );
-
-      setSelectedCard(null);
-    } catch (error) {
-      alert(error);
-    }
-  };
-
-  const handleCardClick = (card) => {
-    setSelectedCard(card);
-    setEditedName(card.name);
-    setEditedDesc(card.desc || "");
-    setChecklists([]);
-    fetchChecklists(card.id);
-  };
-
-  const handleDeleteList = async (listId) => {
-    try {
-      await trelloApi.put(`/lists/${listId}/closed`, {
-        value: true,
-      });
-
-      setLists((prevLists) => prevLists.filter((list) => list.id !== listId));
-    } catch (error) {
-      alert(error);
-    }
-  };
-
   const handleDeleteChecklist = async (checklistId) => {
     try {
-      await trelloApi.delete(`/checklists/${checklistId}`);
-
-      setChecklists((prevChecklists) =>
-        prevChecklists.filter((checklist) => checklist.id !== checklistId),
-      );
+      await dispatch(deleteChecklist({ checklistId })).unwrap();
     } catch (error) {
       alert(error);
     }
@@ -186,23 +136,9 @@ const BoardDetails = () => {
 
   const handleAddItem = async (checklistId) => {
     try {
-      const response = await trelloApi.post(
-        `/checklists/${checklistId}/checkItems`,
-        {
-          name: itemNames[checklistId],
-        },
-      );
+      const itemName = itemNames[checklistId];
 
-      setChecklists((prevChecklists) =>
-        prevChecklists.map((checklist) =>
-          checklist.id === checklistId
-            ? {
-                ...checklist,
-                checkItems: [...checklist.checkItems, response.data],
-              }
-            : checklist,
-        ),
-      );
+      await dispatch(addChecklistItem({ checklistId, itemName })).unwrap();
 
       setItemNames((prev) => ({
         ...prev,
@@ -215,20 +151,7 @@ const BoardDetails = () => {
 
   const handleDeleteItem = async (checklistId, itemId) => {
     try {
-      await trelloApi.delete(`/checklists/${checklistId}/checkItems/${itemId}`);
-
-      setChecklists((prevChecklists) =>
-        prevChecklists.map((checklist) =>
-          checklist.id === checklistId
-            ? {
-                ...checklist,
-                checkItems: checklist.checkItems.filter(
-                  (item) => item.id !== itemId,
-                ),
-              }
-            : checklist,
-        ),
-      );
+      await dispatch(deleteChecklistItem({ checklistId, itemId })).unwrap();
     } catch (error) {
       alert(error);
     }
@@ -236,34 +159,19 @@ const BoardDetails = () => {
 
   const handleToggleItem = async (itemId, currentState) => {
     try {
-      const newState = currentState === "complete" ? "incomplete" : "complete";
+      const state = currentState === "complete" ? "incomplete" : "complete";
 
-      const response = await trelloApi.put(
-        `/cards/${selectedCard.id}/checkItem/${itemId}`,
-        null,
-        {
-          params: {
-            state: newState,
-          },
-        },
-      );
-
-      setChecklists((prevChecklists) =>
-        prevChecklists.map((checklist) => ({
-          ...checklist,
-          checkItems: checklist.checkItems.map((item) =>
-            item.id === itemId ? { ...item, state: response.data.state } : item,
-          ),
-        })),
-      );
+      await dispatch(
+        toggleChecklistItem({
+          cardId: selectedCard.id,
+          itemId,
+          state,
+        }),
+      ).unwrap();
     } catch (error) {
       alert(error);
     }
   };
-
-  if (loading) {
-    return <Skeleton> </Skeleton>;
-  }
 
   return (
     <>
